@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
 import type { Trip } from '../core/types'
 import type { BaseMapSetting } from '../core/mapConfig'
 import type { Auth } from '../core/auth'
@@ -51,12 +51,19 @@ export default function Me({
     setTip('已切换，打开任意行程的地图即可查看。')
   }
 
+  const latestImport = useRef<typeof onImport | null>(onImport)
+  useLayoutEffect(() => {
+    latestImport.current = onImport
+    return () => { latestImport.current = null }
+  }, [onImport])
+
   const onPickFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
     try {
       const text = await readFileAsText(file)
-      const r = onImport(text)
+      const r = latestImport.current?.(text)
+      if (!r) return
       setTip(r.message)
     } catch (err) {
       setTip(err instanceof Error ? err.message : '文件读取失败')
@@ -76,7 +83,7 @@ export default function Me({
         <h2>我的</h2>
       </div>
 
-      {tip && <div className="me-tip" onClick={() => setTip('')}>{tip}</div>}
+      {tip && <div role="status" className="me-tip" onClick={() => setTip('')}>{tip}</div>}
 
       <div className="pad" style={{ marginTop: 12 }}>
         {auth ? (
@@ -215,7 +222,7 @@ export default function Me({
           <span style={{ color: 'var(--ink-3)', fontSize: 12 }}>保守合并 ›</span>
         </button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onPickFile} />
-        <p className="hint">备份包含行程、收藏与历史记录，不含密码与天地图 key。</p>
+        <p className="hint">导入上限 8 MiB，合并前可预览。备份包含行程、收藏与历史记录，不含密码与天地图 key。</p>
 
         <button
           className="inputrow dashed"

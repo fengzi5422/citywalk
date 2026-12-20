@@ -46,3 +46,10 @@ android/.idea/
 
 # 工位记忆与自动化产物，不入库
 .workbuddy/
+
+# 前端演示数据属于源代码，其他 data 目录仍然忽略
+!app/src/data/
+app/src/data/*
+!app/src/data/places.ts
+!app/src/data/places.json
+!app/src/data/templates.ts

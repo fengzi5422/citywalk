@@ -1,7 +1,7 @@
 :root {
   --ink: #1a1a17;
   --ink-2: #5c5f58;
-  --ink-3: #8e9189;
+  --ink-3: #686e65;
   --paper: #f7f5f0;
   --card: #ffffff;
   --line: #e8e4db;
@@ -42,28 +42,14 @@ svg { display: block; }
 @media (min-width: 540px) {
   body { padding: 26px 0; }
   .phone {
-    height: 844px;
+    height: min(844px, 100%);
     border-radius: 42px;
     border: 1px solid #dad5c9;
     box-shadow: 0 24px 60px rgba(26, 26, 23, 0.12);
   }
 }
 
-.statusbar {
-  flex: none;
-  height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 26px 0 28px;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.sb-right { display: flex; align-items: center; gap: 5px; }
-.sb-right svg { fill: currentColor; }
-
+.phone { padding-top:env(safe-area-inset-top, 0); padding-bottom:env(safe-area-inset-bottom, 0) }
 .screen {
   flex: 1;
   overflow-y: auto;
@@ -691,3 +677,10 @@ svg { display: block; }
   background: var(--green-soft); color: var(--green-deep);
   font-size: 12px; line-height: 1.6; cursor: pointer;
 }
+
+.place-search { width:100%; padding:12px 14px; margin:12px 0; border:1px solid #bdcdc7; border-radius:12px; font:inherit; background:white; color:inherit }
+.cat[aria-pressed="true"] { background:var(--green-deep); color:white }
+.cat[aria-pressed="true"] svg { color:inherit }
+button:focus-visible, .place-search:focus-visible { outline:3px solid #236553; outline-offset:2px }
+.btn-primary:disabled { opacity:.65; cursor:not-allowed }
+.today-head .chips { display:flex; flex-wrap:wrap; margin-bottom:12px }

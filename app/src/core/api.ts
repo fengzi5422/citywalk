@@ -6,7 +6,7 @@ import type { Trip } from './types'
  * 默认走同源 /api（开发时由 Vite 代理到 127.0.0.1:5179）；
  * 部署到云服务器时用 VITE_API_BASE 指向独立域名。
  */
-const BASE = (import.meta.env.VITE_API_BASE ?? '').replace(/\/$/, '')
+const BASE = (import.meta.env.VITE_API_BASE || import.meta.env.BASE_URL).replace(/\/$/, '')
 
 async function req<T>(path: string, init?: RequestInit & { anonymous?: boolean }): Promise<T | null> {
   try {

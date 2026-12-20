@@ -35,7 +35,7 @@ export default function Explore({ trips, onCity, onPlace, onCreate, onOpenTrip }
           在成都怎么走
         </h1>
         <p className="sub" style={{ marginTop: 9 }}>
-          已收录 {PLACES.length} 个地点 · 8 条路线 · {DISTRICTS.length} 个片区
+          演示数据 · {PLACES.length} 个地点 · {TEMPLATES.length} 条路线 · {DISTRICTS.length} 个片区
         </p>
 
         <div className="hero">
@@ -76,7 +76,7 @@ export default function Explore({ trips, onCity, onPlace, onCreate, onOpenTrip }
       <div className="pad">
         <div className="sec-row">
           <h2>主题路线</h2>
-          <span>全部 8 条</span>
+          <span>共 {TEMPLATES.length} 条</span>
         </div>
       </div>
       <div className="hscroll">
@@ -94,7 +94,7 @@ export default function Explore({ trips, onCity, onPlace, onCreate, onOpenTrip }
       <div className="pad">
         <div className="sec-row">
           <h2>精选地点</h2>
-          <span>更多</span>
+          <button className="plain" onClick={onCity}>更多地点</button>
         </div>
         {featured.map((p) => (
           <button key={p.id} className="place" onClick={() => onPlace(p.id)}>

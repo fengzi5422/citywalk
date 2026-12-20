@@ -25,12 +25,12 @@ export interface RemoteEvent {
   createdAt: number
 }
 
-const KEY = 'citywalk.history.v1'
+export const HISTORY_KEY = 'citywalk.history.v1'
 const MAX = 200
 
 export function loadHistory(): HistoryEvent[] {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(HISTORY_KEY)
     const list = raw ? (JSON.parse(raw) as HistoryEvent[]) : []
     return Array.isArray(list) ? list : []
   } catch {
@@ -40,7 +40,7 @@ export function loadHistory(): HistoryEvent[] {
 
 export function saveHistory(list: HistoryEvent[]) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX)))
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, MAX)))
   } catch {
     /* 容量满时丢弃最旧的即可，不影响主流程 */
   }

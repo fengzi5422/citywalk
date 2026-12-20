@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
-import { INTEREST_TAGS, PLACES } from '../data/places'
+import { useState } from 'react'
+import { INTEREST_TAGS } from '../data/places'
 import { findTemplate } from '../data/templates'
 import type { Pace, Prefs } from '../core/types'
 import { PACE_CONF, paceHint } from '../core/scheduler'
-import { Back, Check, Clock } from '../components/Icons'
+import { Back } from '../components/Icons'
 
 type Props = {
   templateId?: string | null
@@ -11,10 +11,10 @@ type Props = {
   onDone: (prefs: Prefs, start: Date, templateId?: string | null) => void
 }
 
-const START = new Date(Date.now() + 86400000)
-const dlabel = (offset: number) => {
-  const d = new Date(START.getTime() + offset * 86400000)
-  return `${d.getMonth() + 1}月${d.getDate()}日`
+function localDate(offset: number) {
+  const d = new Date()
+  d.setDate(d.getDate() + offset)
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
 }
 
 const PACES: Pace[] = ['easy', 'normal', 'packed']
@@ -24,7 +24,7 @@ const DEPARTURES = [15 * 60, 17 * 60, 19 * 60]
 export default function Create({ templateId, onBack, onDone }: Props) {
   const tpl = findTemplate(templateId)
   const [step, setStep] = useState(0)
-  const [generating, setGenerating] = useState(false)
+  const [departure, setDeparture] = useState(() => localDate(1))
   const [prefs, setPrefs] = useState<Prefs>({
     city: '成都',
     days: tpl?.days ?? 2,
@@ -35,8 +35,8 @@ export default function Create({ templateId, onBack, onDone }: Props) {
     departurePlace: '成都东站',
     interests: tpl?.interests ?? ['历史', '美食'],
     budget: [300, 600],
-    mustGo: ['p-museum'],
-    bookings: [{ placeId: 'p-museum', dayIndex: 1, time: 10 * 60 }],
+    mustGo: [],
+    bookings: [],
     lodging: '春熙路片区',
     lodgingAssumed: true,
   })
@@ -50,18 +50,13 @@ export default function Create({ templateId, onBack, onDone }: Props) {
       return { ...p, interests: [...p.interests, t] }
     })
 
-  useEffect(() => {
-    if (!generating) return
-    const t = setTimeout(() => onDone(prefs, START, templateId ?? null), 1700)
-    return () => clearTimeout(t)
-  }, [generating])
-
-  if (generating) return <Generating />
+  const invalidDate = !departure || departure < localDate(0)
+  const shortWindow = prefs.days === 1 && prefs.departureTime - prefs.arrivalTime < 240
 
   return (
     <div className="page">
       <div className="nav" style={{ height: 48 }}>
-        <button className="ic plain" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>
+        <button className="ic plain" aria-label="返回" onClick={() => (step === 0 ? onBack() : setStep(step - 1))}>
           <Back />
         </button>
         <div className="ttl">创建行程</div>
@@ -86,16 +81,20 @@ export default function Create({ templateId, onBack, onDone }: Props) {
                 <p className="lb">目的地</p>
                 <div className="inputrow">
                   <span>成都</span>
-                  <span className="r">已支持</span>
+                  <span className="r">演示城市</span>
                 </div>
               </div>
 
               <div className="field">
-                <p className="lb">日期</p>
-                <div className="inputrow">
-                  <span>{dlabel(0)} — {dlabel(1)}</span>
-                  <span className="r">2 天</span>
-                </div>
+                <label className="lb" htmlFor="start-date">到达日期</label>
+                <input id="start-date" type="date" className="inputrow" min={localDate(0)}
+                  value={departure} onChange={e => setDeparture(e.target.value)} />
+                {invalidDate && <p role="alert">请选择今天或以后的日期。</p>}
+                <label className="lb" htmlFor="day-count">停留天数</label>
+                <select id="day-count" className="inputrow" value={prefs.days}
+                  onChange={e => set('days', Number(e.target.value))}>
+                  {[1, 2, 3, 4, 5].map(n => <option key={n} value={n}>{n} 天</option>)}
+                </select>
               </div>
 
               <div className="field">
@@ -226,58 +225,6 @@ export default function Create({ templateId, onBack, onDone }: Props) {
                 </div>
               </div>
 
-              <div className="field">
-                <p className="lb">必去</p>
-                {prefs.mustGo.length === 0 && <p className="hint">还没有必去的地点，可以在地点页加入。</p>}
-                {prefs.mustGo.map((id) => {
-                  const p = PLACES.find((x) => x.id === id)
-                  if (!p) return null
-                  return (
-                    <div key={id} className="picked">
-                      <div className="l">
-                        <b>{p.name}</b>
-                        <span>已加入 · 建议 {Math.round(p.duration / 60 * 10) / 10} 小时</span>
-                      </div>
-                      <button
-                        className="x"
-                        onClick={() => set('mustGo', prefs.mustGo.filter((x) => x !== id))}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-
-              <div className="field">
-                <p className="lb">已预约</p>
-                {prefs.bookings.length === 0 && <p className="hint">没有已预约项目时，系统可以自由重排。</p>}
-                {prefs.bookings.map((b) => {
-                  const p = PLACES.find((x) => x.id === b.placeId)
-                  if (!p) return null
-                  return (
-                    <div
-                      key={b.placeId}
-                      className="picked"
-                      style={{ background: '#fbf7f0', borderColor: '#ede2ce' }}
-                    >
-                      <div className="l">
-                        <b>{p.name} · 第 {b.dayIndex + 1} 天 {String(Math.floor(b.time / 60)).padStart(2, '0')}:00</b>
-                        <span>该时段会被锁定，不参与重排</span>
-                      </div>
-                      <button
-                        className="x"
-                        onClick={() => {
-                          set('bookings', [])
-                          set('mustGo', prefs.mustGo.filter((x) => x !== b.placeId))
-                        }}
-                      >
-                        ×
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
             </>
           )}
         </div>
@@ -285,68 +232,18 @@ export default function Create({ templateId, onBack, onDone }: Props) {
 
       <div className="footbtn">
         {step < 2 ? (
-          <button className="btn-primary" onClick={() => setStep(step + 1)}>
-            下一步 · {step === 0 ? '填时间' : '选偏好'}
+          <button className="btn-primary" disabled={invalidDate || (step === 1 && shortWindow)}
+            onClick={() => setStep(step + 1)}>
+            {step === 1 && shortWindow ? '单日行程请至少预留 4 小时' : '下一步 · '} {step === 0 ? '填时间' : shortWindow ? '' : '选偏好'}
           </button>
         ) : (
           <>
-            <button className="btn-primary" onClick={() => setGenerating(true)}>
-              生成两天行程
+            <button className="btn-primary" disabled={invalidDate || shortWindow} onClick={() => onDone(prefs, new Date(departure + 'T12:00:00'), templateId ?? null)}>
+              生成 {prefs.days} 天行程
             </button>
-            <p className="note">预计 15 秒 · 当前为本地演示，实际约 1.7 秒</p>
+            <p className="note">本机生成 · 演示数据，请勿直接用于出行</p>
           </>
         )}
-      </div>
-    </div>
-  )
-}
-
-function Generating() {
-  const [pct, setPct] = useState(0)
-
-  useEffect(() => {
-    const t = setInterval(() => setPct((p) => Math.min(98, p + 4)), 55)
-    return () => clearInterval(t)
-  }, [])
-
-  const stage = pct < 34 ? 0 : pct < 72 ? 1 : 2
-  const steps = [
-    '从候选地点中筛出符合偏好的组合',
-    '计算片区之间的步行与公交耗时',
-    '核对第二天的预约场次与闭馆时间',
-    '生成备选与未安排清单',
-  ]
-
-  return (
-    <div className="page">
-      <div className="generating">
-        <div className="ring">
-          <svg width="96" height="96" viewBox="0 0 96 96" style={{ transform: 'rotate(-90deg)' }}>
-            <circle cx="48" cy="48" r="42" fill="none" stroke="#E8E4DB" strokeWidth="6" />
-            <circle
-              cx="48" cy="48" r="42" fill="none" stroke="#17564E" strokeWidth="6"
-              strokeLinecap="round" strokeDasharray="264"
-              strokeDashoffset={264 * (1 - pct / 100)}
-              style={{ transition: 'stroke-dashoffset .2s linear' }}
-            />
-          </svg>
-          <div className="pct">{pct}%</div>
-        </div>
-        <h3 style={{ fontSize: 19, fontWeight: 600, marginBottom: 10 }}>正在排出两天的路线</h3>
-        <p className="sub" style={{ textAlign: 'center' }}>
-          已按片区把候选地点分组，
-          <br />
-          正在检查开放时间与预约场次。
-        </p>
-
-        <div className="gensteps">
-          {steps.map((s, i) => (
-            <div key={s} className={`genstep ${i < stage ? 'done' : i === stage ? 'now' : 'todo'}`}>
-              <span className="tick">{i < stage ? <Check size={9} /> : null}</span>
-              {s}
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   )

@@ -1,7 +1,7 @@
 import type {
   DayPlan, Pace, Place, PlanItem, PlanResult, Prefs, Transit, Unscheduled, UnscheduledReason,
 } from './types'
-import { dateLabel } from './time'
+import { dateLabel } from './time.ts'
 
 type PaceConf = {
   label: string
@@ -157,17 +157,22 @@ export function generatePlan(
   for (let d = 0; d < prefs.days; d++) {
     const win = dayWindow(d, prefs)
     const wd = weekdayOf(d)
-    const district = dayDistrict[d]
+    let district = dayDistrict[d]
+    const available = (p: Place) => !used.has(p.id) && isOpenOn(p, wd)
+      && !prefs.bookings.some(b => b.placeId === p.id)
+    if (!fixedDays.has(d) && !allPlaces.some(p => p.district === district && available(p))) {
+      district = districts.find(group => group.list.some(available))?.name ?? district
+    }
     const items: PlanItem[] = []
 
-    // 到达
-    items.push({
+    // 只有首日需要出站寄存。
+    if (d === 0) items.push({
       id: `arrival-${d}`,
       kind: 'arrival',
       name: `抵达 · ${prefs.arrivalPlace}`,
       start: prefs.arrivalTime,
       duration: 50,
-      note: d === 0 ? '出站、寄存行李，留出缓冲' : undefined,
+      note: '出站、寄存行李，留出缓冲',
     })
 
     const pool = allPlaces.filter(

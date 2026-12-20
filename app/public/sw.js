@@ -6,7 +6,10 @@
  *   - 静态资源         cache-first，带 hash 的产物可长期复用
  * 仅在正式构建（PROD）注册，开发环境不启用，避免干扰调试与自动化。
  */
-const CACHE = 'citywalk-shell-v2'
+const base = self.registration.scope
+const shell = new URL('index.html', base).href
+const prefix = 'citywalk-shell-' + new URL(base).pathname + '-'
+const CACHE = prefix + 'v3'
 const SHELL = [
   '/',
   '/index.html',
@@ -14,7 +17,7 @@ const SHELL = [
   '/icon.svg',
   '/icon-192.png',
   '/icon-512.png',
-]
+].map(path => new URL(path.slice(1), base).href)
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -24,8 +27,9 @@ self.addEventListener('install', (event) => {
     // 因此在安装阶段解析 index.html 并主动预缓存首屏 JS/CSS，
     // 保证「装好就能离线打开」，而不是必须在线访问第二次。
     try {
-      const html = await (await fetch('/index.html')).text()
-      const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])
+      const html = await (await fetch(shell)).text()
+      const assets = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+        .map(m => new URL(m[1], base).href).filter(url => url.startsWith(base + 'assets/'))
       await Promise.all(assets.map((a) => cache.add(a).catch(() => {})))
     } catch {
       // 离线安装场景忽略，shell 缓存仍然可用
@@ -37,7 +41,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(prefix) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   )
 })
@@ -47,20 +51,20 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return
 
   const url = new URL(req.url)
-  if (url.origin !== self.location.origin) return
+  if (!url.href.startsWith(base)) return
 
   // 接口不做离线缓存：本地优先的数据在 localStorage 里，接口必须实时
-  if (url.pathname.startsWith('/api/')) return
+  if (url.href.startsWith(base + 'api/')) return
 
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((res) => {
           const copy = res.clone()
-          caches.open(CACHE).then((c) => c.put('/index.html', copy)).catch(() => {})
+          caches.open(CACHE).then((c) => c.put(shell, copy)).catch(() => {})
           return res
         })
-        .catch(async () => (await caches.match('/index.html')) || (await caches.match('/')) || Response.error()),
+        .catch(async () => (await caches.match(shell)) || (await caches.match(base)) || Response.error()),
     )
     return
   }

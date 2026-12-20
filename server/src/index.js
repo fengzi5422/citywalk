@@ -88,8 +88,15 @@ process.on('SIGINT', () => shutdown('SIGINT'))
 process.on('SIGTERM', () => shutdown('SIGTERM'))
 
 try {
-  await app.listen({ port: config.port, host: config.host })
-  app.log.warn(`citywalk-server 已启动：http://${config.host}:${config.port}`)
+  const socket = process.env.CITY_SOCKET
+  if (socket) {
+    const fs = await import('node:fs')
+    if (fs.existsSync(socket) && fs.lstatSync(socket).isSocket()) fs.unlinkSync(socket)
+    await app.listen({ path: socket })
+    fs.chmodSync(socket, 0o660)
+  } else {
+    await app.listen({ port: config.port, host: config.host })
+  }
 } catch (err) {
   app.log.error(err)
   process.exit(1)

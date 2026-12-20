@@ -8,12 +8,12 @@ import { loadBaseMap, saveBaseMap, type BaseMapSetting } from './core/mapConfig'
 import { clearAuth, loadAuth, saveAuth, type Auth } from './core/auth'
 import { api, mergeTrips } from './core/api'
 import {
-  appendHistory, loadHistory, makeEvent, mergeHistory, saveHistory,
+  appendHistory, HISTORY_KEY, loadHistory, makeEvent, mergeHistory, saveHistory,
   type HistoryEvent,
 } from './core/history'
-import { buildBackup, downloadBackup, mergeBackupTrips, parseBackup } from './core/backup'
+import { buildBackup, downloadBackup, planImport, persistImport, parseBackup } from './core/backup'
 import type { Prefs, Trip } from './core/types'
-import { StatusBar, TabBar, type TabKey } from './components/Chrome'
+import { TabBar, type TabKey } from './components/Chrome'
 import Explore from './screens/Explore'
 import CityScreen from './screens/City'
 import PlaceScreen from './screens/Place'
@@ -315,14 +315,30 @@ export default function App() {
   /** 导入备份：保守合并，不会用较旧的数据覆盖本机较新的行程 */
   const handleImport = (text: string): { ok: boolean; message: string } => {
     try {
-      const b = parseBackup(text)
-      setTrips((cur) => mergeBackupTrips(cur, b.trips))
-      setSaved((cur) => Array.from(new Set([...cur, ...b.saved])))
-      setHistory((h) => appendHistory(h, b.history))
-      return {
-        ok: true,
-        message: `已导入 ${b.trips.length} 份行程、${b.saved.length} 个收藏、${b.history.length} 条记录`,
+      const next = planImport({ trips, saved, history }, parseBackup(text))
+      if (!next.changed) return { ok: true, message: '无需更改。' + next.summary }
+      const syncNote = auth ? '登录状态下，合并后的数据可能同步至当前账号。' : ''
+      if (!window.confirm(next.summary + syncNote + '确认合并到本机？')) {
+        return { ok: false, message: '已取消，未修改本机数据。' }
       }
+      const entries: [string, string][] = [
+        [TRIPS_KEY, JSON.stringify(next.trips)],
+        [SAVED_KEY, JSON.stringify(next.saved)],
+        [HISTORY_KEY, JSON.stringify(next.history)],
+      ]
+      const stamp = Date.now()
+      const savedChanged = JSON.stringify(saved) !== entries[1][1]
+      if (savedChanged) entries.push([STATE_AT_KEY, String(stamp)])
+      persistImport(localStorage, entries)
+      if (savedChanged) {
+        stateAtRef.current = stamp
+        lastSavedSig.current = entries[1][1]
+      }
+      skipTripDiff.current = true
+      setTrips(next.trips)
+      setSaved(next.saved)
+      setHistory(next.history)
+      return { ok: true, message: '已合并。' + next.summary }
     } catch (err) {
       return { ok: false, message: err instanceof Error ? err.message : '备份文件无法识别' }
     }
@@ -453,7 +469,6 @@ export default function App() {
     return (
       <DeskShell>
         <div className="phone">
-          <StatusBar />
           {!online && <div className="offline-bar">当前离线 · 已缓存的内容仍可查看</div>}
           <div className="screen">
             <ShareView
@@ -472,7 +487,6 @@ export default function App() {
   return (
     <DeskShell>
       <div className="phone">
-        <StatusBar />
         {!online && <div className="offline-bar">当前离线 · 改动先存本机，联网后自动同步</div>}
 
       <div className="screen">

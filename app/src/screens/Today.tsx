@@ -3,7 +3,7 @@ import { PLACES } from '../data/places'
 import type { PlanItem, Trip } from '../core/types'
 import { findAlternatives, recomputeDay, replaceItem } from '../core/day'
 import { transportLabel } from '../core/scheduler'
-import { fmt, short } from '../core/time'
+import { fmt, short, dateLabel } from '../core/time'
 import { Arrow, Back, Clock, Map } from '../components/Icons'
 
 type Props = {
@@ -16,9 +16,11 @@ export default function Today({ trip, onBack, onUpdate }: Props) {
   const [sheet, setSheet] = useState<PlanItem | null>(null)
   const [toast, setToast] = useState('')
 
-  const day = trip.plan.days[0]
+  const [dayIndex, setDayIndex] = useState(() =>
+    Math.max(0, trip.plan.days.findIndex(d => d.date === dateLabel(new Date(), 0))))
+  const day = trip.plan.days[dayIndex] ?? trip.plan.days[0]
   const stops = day.items.filter((i) => i.placeId)
-  const doneIds = trip.done
+  const doneIds = trip.done.filter(id => stops.some(stop => stop.id === id))
   const skipIds = trip.skipped
   const pending = stops.filter((i) => !doneIds.includes(i.id) && !skipIds.includes(i.id))
   const next = pending[0]
@@ -45,7 +47,7 @@ export default function Today({ trip, onBack, onUpdate }: Props) {
       plan: {
         ...t.plan,
         days: t.plan.days.map((d, i) =>
-          i === 0 ? recomputeDay(replaceItem(d, item.id, place), t.prefs, PLACES) : d,
+          i === dayIndex ? recomputeDay(replaceItem(d, item.id, place), t.prefs, PLACES) : d,
         ),
       },
     }))
@@ -63,17 +65,22 @@ export default function Today({ trip, onBack, onUpdate }: Props) {
         <button className="ic plain" onClick={onBack} aria-label="返回">
           <Back />
         </button>
-        <div className="ttl" style={{ fontSize: 14 }}>{trip.city} · 今天</div>
+        <div className="ttl" style={{ fontSize: 14 }}>{trip.city} · 行程随行</div>
         <span style={{ width: 34 }} />
       </div>
 
       <div className="page-body">
         <div className="today-head">
-          <p className="d">{day.date} · 第 1 天</p>
+          <div className="chips" aria-label="选择日期">
+            {trip.plan.days.map((d, i) => (
+              <button key={d.index} className={i === dayIndex ? 'chip on' : 'chip'}
+                aria-pressed={i === dayIndex} onClick={() => { setDayIndex(i); setSheet(null) }}>第 {i + 1} 天</button>
+            ))}
+          </div>
           <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-            <p className="t">今天</p>
+            <p className="t">{day.date}</p>
             <span style={{ fontSize: 11, color: 'var(--clay)', fontWeight: 500 }}>
-              {pending.length ? `还剩 ${pending.length - 1} 站` : '今天的安排都完成了'}
+              {pending.length ? `还剩 ${pending.length} 站` : '没有待办地点'}
             </span>
           </div>
           <div className="progress">
@@ -98,15 +105,15 @@ export default function Today({ trip, onBack, onUpdate }: Props) {
               <Clock /> 建议 {fmt(Math.max(0, next.start - (next.fromPrev?.minutes ?? 0) - 5))} 出发
             </div>
             <div className="next-actions">
-              <button className="go" onClick={() => flash('演示版不接入导航，正式版将跳转地图 App')}>
-                <Map size={16} /> 导航过去
+              <button className="go" onClick={onBack}>
+                <Map size={16} /> 查看行程
               </button>
               <button className="sec" onClick={() => complete(next.id)}>已完成</button>
             </div>
           </div>
         ) : (
           <div className="alert info" style={{ marginTop: 16 }}>
-            <p><b>今天的行程已全部完成。</b>晚上可以回到行程页，把这一天存成回忆。</p>
+            <p><b>当天没有待办地点。</b>晚上可以回到行程页，把这一天存成回忆。</p>
           </div>
         )}
 
@@ -114,13 +121,12 @@ export default function Today({ trip, onBack, onUpdate }: Props) {
           <div className="quickrow">
             <button onClick={() => skip(next.id)}>跳过这站</button>
             <button onClick={() => setSheet(next)}>换一站</button>
-            <button onClick={() => flash('可在行程页调整剩余安排')}>改剩余</button>
           </div>
         )}
 
         <div className="rest">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-            <span className="block-title" style={{ margin: 0 }}>今日剩余</span>
+            <span className="block-title" style={{ margin: 0 }}>后续安排</span>
             <span style={{ fontSize: 11, color: 'var(--ink-3)' }}>{Math.max(0, pending.length - 1)} 项</span>
           </div>
           {pending.slice(1).map((it) => (
@@ -144,7 +150,7 @@ export default function Today({ trip, onBack, onUpdate }: Props) {
         <div className="alert info" style={{ marginTop: 14 }}>
           <span style={{ color: 'var(--green-deep)', marginTop: 1 }}><Clock /></span>
           <p>
-            <b>今天的小提示：</b>如果下雨，可以在行程页把剩余安排换成室内；地图为示意图，导航请用手机地图 App。
+            <b>随行提示：</b>如果下雨，可以在行程页把剩余安排换成室内；地图为示意图，导航请用手机地图 App。
           </p>
         </div>
 
@@ -157,7 +163,7 @@ export default function Today({ trip, onBack, onUpdate }: Props) {
           <div className="sheet">
             <div className="grab" />
             <h3>换掉「{sheet.name}」</h3>
-            <p className="desc">替换只影响今天剩下的安排，已完成的记录不会变。</p>
+            <p className="desc">替换只影响当天剩下的安排，已完成的记录不会变。</p>
             {alts.map((a) => (
               <button key={a.id} className="opt reco" onClick={() => replace(sheet, a.id)}>
                 <span className="oi"><Arrow size={14} /></span>
