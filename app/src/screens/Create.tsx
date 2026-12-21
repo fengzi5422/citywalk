@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import {destinations,type Destination} from '../data/cities'
 import { INTEREST_TAGS } from '../data/places'
 import { findTemplate } from '../data/templates'
 import type { Pace, Prefs } from '../core/types'
@@ -6,6 +7,8 @@ import { PACE_CONF, paceHint } from '../core/scheduler'
 import { Back } from '../components/Icons'
 
 type Props = {
+  city:Destination
+  chooseCity:(value:string)=>void
   templateId?: string | null
   onBack: () => void
   onDone: (prefs: Prefs, start: Date, templateId?: string | null) => void
@@ -21,23 +24,23 @@ const PACES: Pace[] = ['easy', 'normal', 'packed']
 const ARRIVALS = [9 * 60, 11 * 60, 14 * 60]
 const DEPARTURES = [15 * 60, 17 * 60, 19 * 60]
 
-export default function Create({ templateId, onBack, onDone }: Props) {
-  const tpl = findTemplate(templateId)
+export default function Create({ city,chooseCity,templateId, onBack, onDone }: Props) {
+  const tpl = templateId?.startsWith(city.code+"-")?findTemplate(templateId):undefined
   const [step, setStep] = useState(0)
   const [departure, setDeparture] = useState(() => localDate(1))
   const [prefs, setPrefs] = useState<Prefs>({
-    city: '成都',
+    city: city.name,
     days: tpl?.days ?? 2,
     pace: tpl?.pace ?? 'easy',
     arrivalTime: 11 * 60,
-    arrivalPlace: '成都东站',
+    arrivalPlace: city.station,
     departureTime: 17 * 60,
-    departurePlace: '成都东站',
+    departurePlace: city.station,
     interests: tpl?.interests ?? ['历史', '美食'],
     budget: [300, 600],
     mustGo: [],
     bookings: [],
-    lodging: '春熙路片区',
+    lodging: city.lodging,
     lodgingAssumed: true,
   })
 
@@ -79,10 +82,7 @@ export default function Create({ templateId, onBack, onDone }: Props) {
 
               <div className="field">
                 <p className="lb">目的地</p>
-                <div className="inputrow">
-                  <span>成都</span>
-                  <span className="r">演示城市</span>
-                </div>
+                <select className="inputrow" aria-label="目的地" value={city.name} onChange={e=>chooseCity(e.target.value)}>{destinations.map(c=><option key={c.code}>{c.name}</option>)}</select>
               </div>
 
               <div className="field">
@@ -139,7 +139,7 @@ export default function Create({ templateId, onBack, onDone }: Props) {
                     </button>
                   ))}
                 </div>
-                <p className="hint">到达地点：成都东站。出站与寄存按 50 分钟预留。</p>
+                <p className="hint">从{city.station}出发。出站与寄存按 50 分钟预留。</p>
               </div>
 
               <div className="field">
@@ -169,12 +169,12 @@ export default function Create({ templateId, onBack, onDone }: Props) {
                   <span style={{ color: prefs.lodgingAssumed ? 'var(--ink-3)' : 'var(--ink)' }}>
                     {prefs.lodgingAssumed ? '还没定' : prefs.lodging}
                   </span>
-                  <span className="r">{prefs.lodgingAssumed ? '按春熙路估算' : '已确定'}</span>
+                  <span className="r">{prefs.lodgingAssumed ? '按'+city.lodging+'估算' : '已确定'}</span>
                 </button>
                 <p className="hint">
                   {prefs.lodgingAssumed
-                    ? '选「还没定」时，结果页会写明按春熙路片区估算。'
-                    : '每天从春熙路出发、回到春熙路。'}
+                    ? '暂按'+city.lodging+'片区安排住宿。'
+                    : '住宿区域为'+city.lodging+'。'}
                 </p>
               </div>
             </>
@@ -238,10 +238,10 @@ export default function Create({ templateId, onBack, onDone }: Props) {
           </button>
         ) : (
           <>
-            <button className="btn-primary" disabled={invalidDate || shortWindow} onClick={() => onDone(prefs, new Date(departure + 'T12:00:00'), templateId ?? null)}>
+            <button className="btn-primary" disabled={invalidDate || shortWindow} onClick={() => onDone(prefs, new Date(departure + 'T12:00:00'), tpl?.id ?? null)}>
               生成 {prefs.days} 天行程
             </button>
-            <p className="note">本机生成 · 演示数据，请勿直接用于出行</p>
+            <p className="note">本机生成 · 交通与停留时间为估算，票价和开放时间请另行核实</p>
           </>
         )}
       </div>

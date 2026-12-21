@@ -38,7 +38,7 @@ export default function Me({
 
   const pickSchematic = () => {
     onBasemapChange({ mode: 'schematic', tk })
-    setTip('已切换为示意图，离线也能打开。')
+    setTip('已切换为示意图，无需加载街道底图。')
   }
 
   const pickTianditu = () => {
@@ -140,10 +140,11 @@ export default function Me({
       <div className="pad" style={{ marginTop: 22 }}>
         <p className="block-title" style={{ marginTop: 0 }}>地图底图</p>
 
-        <div className="seg" style={{ gridTemplateColumns: '1fr 1fr' }}>
-          <button className={`s${!useTdt ? ' on' : ''}`} onClick={pickSchematic}>
+        <div className="seg" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
+          <button className={`s${basemap.mode==='osm'?' on':''}`} onClick={()=>onBasemapChange({mode:'osm',tk})}><b>街道图</b><span>OpenStreetMap</span></button>
+          <button className={`s${basemap.mode==='schematic' ? ' on' : ''}`} onClick={pickSchematic}>
             <b>示意图</b>
-            <span>自有数据 · 可离线</span>
+            <span>仅显示点位</span>
           </button>
           <button className={`s${useTdt ? ' on' : ''}`} onClick={pickTianditu}>
             <b>天地图</b>
@@ -184,7 +185,7 @@ export default function Me({
           <div className="alert info" style={{ margin: '14px 0 0' }}>
             <span style={{ color: 'var(--green-deep)', marginTop: 1 }}><Info /></span>
             <p>
-              如果地图空白，多半是 key 未通过 referer 校验。确认白名单里有 <b>127.0.0.1</b>，或换成 <b>localhost</b> 再试。
+              如果地图空白，多半是 key 未通过 referer 校验。请确认当前域名在白名单内，或切换至街道图。
             </p>
           </div>
         )}
@@ -246,11 +247,11 @@ export default function Me({
         <p className="block-title" style={{ marginTop: 0 }}>关于</p>
         <div className="infobox" style={{ margin: 0 }}>
           <div className="inforow"><span className="k">版本</span><span className="v">v0.9.0 · 候选交付版</span></div>
-          <div className="inforow"><span className="k">数据</span><span className="v">20 个示例地点（成都）</span></div>
+          <div className="inforow"><span className="k">数据</span><span className="v">6 城 · 120 个地点</span></div>
           <div className="inforow"><span className="k">排程</span><span className="v">规则引擎 · 本地运算</span></div>
           <div className="inforow">
             <span className="k">地图</span>
-            <span className="v">{useTdt ? '天地图 WMTS' : '自有示意数据'}</span>
+            <span className="v">{useTdt ? '天地图 WMTS' : basemap.mode==='osm'?'OpenStreetMap':'自有示意数据'}</span>
           </div>
         </div>
       </div>

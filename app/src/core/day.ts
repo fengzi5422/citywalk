@@ -1,5 +1,5 @@
 import type { DayPlan, Place, PlanItem, Prefs } from '../core/types'
-import { PACE_CONF, STATION, distance, transit } from '../core/scheduler'
+import { PACE_CONF, originFor, distance, transit } from '../core/scheduler'
 import { fmt } from '../core/time'
 
 /** 按顺序重算一天的时间：改一项，后面的全部跟着动。这是"改动即时可见"的基础。 */
@@ -19,7 +19,7 @@ export function recomputeDay(day: DayPlan, prefs: Prefs, places: Place[]): DayPl
     }
     const p = it.placeId ? places.find((x) => x.id === it.placeId) : undefined
     // 首站从车站出发，也要算交通
-    const tr = p ? transit(lastPlace ?? STATION, p) : undefined
+    const tr = p ? transit(lastPlace ?? originFor(prefs.city), p) : undefined
     const start = it.locked || i === 0 ? it.start : cursor + (tr?.minutes ?? 0)
     out.push({ ...it, start, fromPrev: tr })
     // 抵达项的时长本身已含缓冲，不再叠加，否则重算结果会比生成时晚 20 分钟
@@ -60,7 +60,7 @@ export function checkDay(day: DayPlan, places: Place[]): string[] {
 /** 同日同类型的替换候选，按距离排序 */
 export function findAlternatives(target: Place, places: Place[], usedIds: Set<string>, limit = 2): Place[] {
   const pool = places.filter(
-    (p) => p.id !== target.id && !usedIds.has(p.id) && p.category === target.category,
+    (p) => p.city === target.city && p.id !== target.id && !usedIds.has(p.id) && p.category === target.category,
   )
   if (pool.length <= limit) return pool
   return pool.sort((a, b) => distance(a, target) - distance(b, target)).slice(0, limit)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { PLACES } from './data/places'
+import {destination} from './data/cities'
+import { PLACES,placesFor,cityOf } from './data/places'
 import { generatePlan } from './core/scheduler'
 import { recomputeDay } from './core/day'
 import { dateLabel } from './core/time'
@@ -65,11 +66,11 @@ function DeskShell({ children }: { children: ReactNode }) {
         <div className="desk-points">
           <div><b>01</b><span><strong>路线合理</strong><em>片区聚类 + 时间约束，不把一天排成赶场</em></span></div>
           <div><b>02</b><span><strong>随时可改</strong><em>换一站、跳过、换天，后续时间自动顺延</em></span></div>
-          <div><b>03</b><span><strong>旅行能用</strong><em>今天页、离线可开、记录持续保存</em></span></div>
+          <div><b>03</b><span><strong>旅行能用</strong><em>查看当天安排，行程自动保存在本机</em></span></div>
         </div>
         <div className="desk-foot">
-          <span>v0.9.0 · 候选交付版</span>
-          <span>内容为成都示例数据，用于验证交互与排程</span>
+          <span>CITYWALK · 路线规划</span>
+          <span>6 座城市 · 120 个地点 · 时间与位置供参考</span>
         </div>
       </aside>
       {children}
@@ -87,6 +88,8 @@ function load<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
+  const [city,setCity]=useState(()=>destination(load('citywalk.destination','成都')))
+  const chooseCity=(value:string)=>{setCity(destination(value));localStorage.setItem('citywalk.destination',JSON.stringify(value))}
   const [trips, setTrips] = useState<Trip[]>(() => load<Trip[]>(TRIPS_KEY, []))
   const [saved, setSaved] = useState<string[]>(() => load<string[]>(SAVED_KEY, []))
   const [basemap, setBasemap] = useState<BaseMapSetting>(() => loadBaseMap())
@@ -386,7 +389,7 @@ export default function App() {
 
   const createTrip = (prefs: Prefs, start: Date, templateId?: string | null) => {
     const tpl = findTemplate(templateId)
-    const plan = generatePlan(prefs, PLACES, start, tpl?.placeIds ?? [])
+    const plan = generatePlan(prefs, placesFor(prefs.city), start, tpl?.placeIds ?? [])
     const trip: Trip = {
       id: `t${Date.now()}`,
       city: prefs.city,
@@ -437,6 +440,8 @@ export default function App() {
     setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
 
   const addManyToTrip = (tripId: string, placeIds: string[]) => {
+    const target=trips.find(t=>t.id===tripId)
+    if(!target || placeIds.some(id=>cityOf(id)!==target.city))return
     const picked = placeIds
       .map((id) => PLACES.find((p) => p.id === id))
       .filter((p): p is NonNullable<typeof p> => Boolean(p))
@@ -491,8 +496,8 @@ export default function App() {
 
       <div className="screen">
         {route.name === 'explore' && (
-          <Explore
-            trips={trips}
+          <Explore basemap={basemap} city={city} chooseCity={chooseCity}
+            trips={trips.filter(t=>t.city===city.name)}
             onCity={() => go({ name: 'city' })}
             onPlace={(id) => go({ name: 'place', id })}
             onCreate={(tid) => go({ name: 'create', templateId: tid })}
@@ -501,7 +506,7 @@ export default function App() {
         )}
 
         {route.name === 'city' && (
-          <CityScreen
+          <CityScreen city={city}
             onBack={() => go({ name: 'explore' })}
             onPlace={(id) => go({ name: 'place', id })}
             onCreate={(tid) => go({ name: 'create', templateId: tid })}
@@ -512,7 +517,7 @@ export default function App() {
           <PlaceScreen
             placeId={route.id}
             saved={saved.includes(route.id)}
-            trips={trips}
+            trips={trips.filter(t=>t.city===cityOf(route.id)&&t.status!=="done")}
             onToggleSave={() => toggleSave(route.id)}
             onBack={() => go({ name: 'explore' })}
             onAdd={(tripId, placeId) => addManyToTrip(tripId, [placeId])}
@@ -521,7 +526,7 @@ export default function App() {
         )}
 
         {route.name === 'create' && (
-          <Create
+          <Create city={city} chooseCity={chooseCity} key={city.code}
             templateId={route.templateId}
             onBack={() => go({ name: 'explore' })}
             onDone={createTrip}

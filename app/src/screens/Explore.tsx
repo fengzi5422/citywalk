@@ -1,11 +1,18 @@
-import { CITY, DISTRICTS, PLACES } from '../data/places'
+import type { BaseMapSetting } from '../core/mapConfig'
+import { useState } from 'react'
+import CityAtlas from '../components/CityAtlas'
+import { destinations, type Destination } from '../data/cities'
+import { placesFor } from '../data/places'
 import type { Trip } from '../core/types'
 import { Arrow, Chevron, Pin, Search } from '../components/Icons'
 import { Skyline, Waves, gradOf } from '../components/Art'
-import { TEMPLATES } from '../data/templates'
+import { routesFor } from '../data/templates'
 import { short } from '../core/time'
 
 type Props = {
+  basemap:BaseMapSetting
+  city:Destination
+  chooseCity:(value:string)=>void
   trips: Trip[]
   onCity: () => void
   onPlace: (id: string) => void
@@ -13,16 +20,20 @@ type Props = {
   onOpenTrip: (id: string) => void
 }
 
-export default function Explore({ trips, onCity, onPlace, onCreate, onOpenTrip }: Props) {
+export default function Explore({ basemap,city,chooseCity,trips, onCity, onPlace, onCreate, onOpenTrip }: Props) {
+  const [map,setMap]=useState(false)
+  const CITY=city
+  const PLACES=placesFor(city.name)
+  const DISTRICTS=[...new Set(PLACES.map(p=>p.district))]
+  const TEMPLATES=routesFor(city)
   const active = trips.find((t) => t.status === 'active') ?? trips.find((t) => t.status === 'ready')
   const featured = [...PLACES].sort((a, b) => b.rating - a.rating).slice(0, 3)
 
   return (
-    <div style={{ paddingBottom: 18 }}>
+    <div className="discover" style={{ paddingBottom: 18 }}>
       <div className="nav" style={{ height: 46 }}>
-        <button className="loc" onClick={onCity}>
-          <Pin size={15} /> {CITY.name} <Chevron />
-        </button>
+        <label className="loc"><Pin size={15}/><select aria-label="切换城市" value={city.name} onChange={e=>chooseCity(e.target.value)}>{destinations.map(c=><option key={c.code}>{c.name}</option>)}</select></label>
+        <button className="atlas-toggle" aria-expanded={map} onClick={()=>setMap(!map)}>{map?'收起地图':'城市地图'}</button>
         <button className="ic plain" onClick={onCity} aria-label="搜索">
           <Search />
         </button>
@@ -30,20 +41,20 @@ export default function Explore({ trips, onCity, onPlace, onCreate, onOpenTrip }
 
       <div className="pad">
         <h1 className="h-xl" style={{ marginTop: 4 }}>
-          周末两天
-          <br />
-          在成都怎么走
+          {CITY.name}，慢慢走
         </h1>
         <p className="sub" style={{ marginTop: 9 }}>
-          演示数据 · {PLACES.length} 个地点 · {TEMPLATES.length} 条路线 · {DISTRICTS.length} 个片区
+          {PLACES.length} 个地点 · {TEMPLATES.length} 条路线 · {DISTRICTS.length} 个片区
         </p>
 
+        <div className="destinations">{destinations.map(c=><button key={c.code} onClick={()=>chooseCity(c.name)} aria-pressed={city.code===c.code}>{c.name}</button>)}</div>
+        {map&&<CityAtlas basemap={basemap} key={CITY.code} places={PLACES} onPlace={onPlace}/>}
         <div className="hero">
           <div className="glow" />
           <Skyline opacity={0.24} />
           <div className="hero-in">
             <p className="hero-kicker">{CITY.en} · 2 DAYS</p>
-            <p className="hero-title">慢一点，也算把这座城走完</p>
+            <p className="hero-title">{CITY.lead}</p>
             <div className="hero-tags">
               <span>历史人文</span>
               <span>美食</span>
@@ -93,7 +104,7 @@ export default function Explore({ trips, onCity, onPlace, onCreate, onOpenTrip }
 
       <div className="pad">
         <div className="sec-row">
-          <h2>精选地点</h2>
+          <h2>推荐地点</h2>
           <button className="plain" onClick={onCity}>更多地点</button>
         </div>
         {featured.map((p) => (
@@ -102,10 +113,10 @@ export default function Explore({ trips, onCity, onPlace, onCreate, onOpenTrip }
             <div className="txt">
               <b>{p.name}</b>
               <span>
-                {p.tags[0]} · 建议 {short(p.duration)} · {p.ticket === 0 ? '免费' : `￥${p.ticket}`}
+                {p.tags[0]} · 建议 {short(p.duration)} · {p.district}
               </span>
             </div>
-            <div className="meta">{p.rating.toFixed(1)}</div>
+            <div className="meta">{p.duration} 分</div>
           </button>
         ))}
       </div>

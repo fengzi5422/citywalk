@@ -20,4 +20,17 @@ export const TEMPLATES: RouteTemplate[] = [
     grad: 'linear-gradient(125deg,#934837,#e9ab70)',
   },
 ]
-export const findTemplate = (id?: string | null) => TEMPLATES.find(t => t.id === id)
+export const findTemplate = (id?: string | null) => TEMPLATES.find(t => t.id === id) ?? destinations.flatMap(routesFor).find(t=>t.id===id)
+
+import { destinations, type Destination } from './cities.ts'
+export function routesFor(city:Destination):RouteTemplate[]{
+  return [0,2,4].map((n,i)=>{
+    const cluster=city.clusters[n]
+    const days=i===2?1:2
+    return {id:city.code+'-route-'+n,name:cluster[0]+(days===1?' · 一日':' · 两日'),
+      summary:cluster[1][0]+' → '+cluster[2][0]+(days===2?' → '+city.clusters[n+1][1][0]:''),
+      days,pace:i===0?'easy':'normal',interests:i===0?['历史','拍照']:i===1?['美食','历史']:['自然','拍照'],
+      placeIds:Array.from({length:days},(_,d)=>[0,1,2].map(j=>city.code+'-'+(n+d)+'-'+j)).flat(),
+      grad:['linear-gradient(125deg,#23584e,#8eb4a1)','linear-gradient(125deg,#98452e,#edbb89)','linear-gradient(130deg,#385876,#a2bfd2)'][i]}
+  })
+}

@@ -199,7 +199,7 @@ export default function TripScreen({ trip, basemap, onBasemapChange, onBack, onU
           <div><b>{day.summary.activities}</b><span>活动</span></div>
           <div><b>{day.summary.transit}′</b><span>交通</span></div>
           <div><b>{day.summary.walk}km</b><span>步行</span></div>
-          <div><b>￥{day.summary.cost}</b><span>预估</span></div>
+          <div><b>待核实</b><span>门票</span></div>
         </div>
 
         {history.length > 0 && (
@@ -251,9 +251,7 @@ export default function TripScreen({ trip, basemap, onBasemapChange, onBack, onU
                         <span className="tg g">{short(it.duration)}</span>
                         {it.locked && <span className="tg c">已锁定</span>}
                         <span className="tg">
-                          {PLACES.find((p) => p.id === it.placeId)?.ticket === 0
-                            ? '免费'
-                            : `￥${PLACES.find((p) => p.id === it.placeId)?.ticket ?? 0}`}
+                          票价待核实
                         </span>
                         <button className="swap" onClick={() => setSheet(it)}>
                           换一个
@@ -282,7 +280,7 @@ export default function TripScreen({ trip, basemap, onBasemapChange, onBack, onU
             <div style={{ height: 6 }} />
           </div>
         ) : (
-          <DayMap day={day} onPlace={onPlace} basemap={basemap} onBasemapChange={onBasemapChange} />
+          <DayMap key={day.index} day={day} onPlace={onPlace} basemap={basemap} onBasemapChange={onBasemapChange} />
         )}
 
         {trip.plan.unscheduled.length > 0 && (
@@ -435,7 +433,7 @@ export default function TripScreen({ trip, basemap, onBasemapChange, onBack, onU
                 <span className="oi" style={{ background: gradOf(a.id) }} />
                 <span>
                   <b>{a.name}</b>
-                  <span>{a.district} · 建议 {short(a.duration)} · {a.ticket === 0 ? '免费' : `￥${a.ticket}`}</span>
+                  <span>{a.district} · 建议 {short(a.duration)}</span>
                 </span>
               </button>
             ))}

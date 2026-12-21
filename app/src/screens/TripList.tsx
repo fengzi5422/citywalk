@@ -53,7 +53,7 @@ export default function TripList({ trips, onOpen, onCreate }: Props) {
                 <div className="info">
                   <b>{t.title}</b>
                   <div className="meta">
-                    {t.plan.days[0]?.date.split(' ')[0]} 起 · {totals.activities} 站 · ￥{totals.cost}
+                    {t.plan.days[0]?.date.split(' ')[0]} 起 · {totals.activities} 站
                   </div>
                   <div className="bar2"><i style={{ width: `${pct}%` }} /></div>
                 </div>

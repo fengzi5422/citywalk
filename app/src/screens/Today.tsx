@@ -169,7 +169,7 @@ export default function Today({ trip, onBack, onUpdate }: Props) {
                 <span className="oi"><Arrow size={14} /></span>
                 <span>
                   <b>{a.name}</b>
-                  <span>{a.district} · 建议 {short(a.duration)} · {a.ticket === 0 ? '免费' : `￥${a.ticket}`}</span>
+                  <span>{a.district} · 建议 {short(a.duration)}</span>
                 </span>
               </button>
             ))}

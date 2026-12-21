@@ -1,13 +1,10 @@
-import { lazy, Suspense, useState } from 'react'
+import { useState } from 'react'
 import { PLACES } from '../data/places'
 import type { DayPlan } from '../core/types'
 import { fmt, short } from '../core/time'
 import { transportLabel } from '../core/scheduler'
 import type { BaseMapSetting } from '../core/mapConfig'
-import { AUDIT_NO } from '../core/mapConfig'
-
-// 地图引擎体积较大，只有切到「地图」视图才加载，首屏不背这个包
-const MapLibreMap = lazy(() => import('./MapLibreMap'))
+import CityAtlas from './CityAtlas'
 
 type Props = {
   day: DayPlan
@@ -17,42 +14,20 @@ type Props = {
 }
 
 export default function DayMap({ day, onPlace, basemap, onBasemapChange }: Props) {
-  const [sel, setSel] = useState(0)
-  const [tileFailed, setTileFailed] = useState(false)
+  const [selection, setSel] = useState(0)
+
 
   const pts = day.items
     .filter((i) => i.placeId)
     .map((i) => ({ item: i, place: PLACES.find((p) => p.id === i.placeId)! }))
     .filter((x) => x.place)
 
+  const sel = pts[selection] ? selection : 0
   const current = pts[sel]
 
   return (
     <div>
-      <div className="mapwrap">
-        <Suspense fallback={<div className="map-loading">正在加载地图…</div>}>
-          <MapLibreMap day={day} selected={sel} onSelect={setSel} basemap={basemap} onTileFail={() => setTileFailed(true)} />
-        </Suspense>
-        <div className="mapscale">
-          {useTdtActive(basemap)
-            ? (AUDIT_NO ? `底图 © 天地图 · ${AUDIT_NO}` : '底图 © 天地图')
-            : '示意图 · 自有示例数据'}
-        </div>
-      </div>
-
-      {tileFailed && useTdtActive(basemap) && (
-        <div className="mapfail">
-          <span>底图瓦片加载失败，可能是 key 失效或配额用尽。</span>
-          <button
-            onClick={() => {
-              setTileFailed(false)
-              onBasemapChange?.({ mode: 'schematic', tk: basemap.tk })
-            }}
-          >
-            切回示意图
-          </button>
-        </div>
-      )}
+      <div className="pad"><CityAtlas places={pts.map(p=>p.place)} onPlace={onPlace} onSelect={setSel} selected={sel} basemap={basemap}/></div>
 
       {current && (
         <div className="pad" style={{ marginTop: 10 }}>
@@ -109,15 +84,6 @@ export default function DayMap({ day, onPlace, basemap, onBasemapChange }: Props
         ))}
       </div>
 
-      <p className="assume" style={{ marginTop: 10 }}>
-        {useTdtActive(basemap)
-          ? `底图来自天地图（${AUDIT_NO ? `审图号 ${AUDIT_NO}` : '审图号以天地图官网公示为准，正式发布前须申请并标注'}）；点位、路线与耗时均为本应用示例数据与估算，不提供导航。`
-          : '底图为自有示例数据（片区、环线、水系均为示意），不含第三方地图瓦片，也不提供导航。'}
-      </p>
     </div>
   )
-}
-
-function useTdtActive(b: BaseMapSetting) {
-  return b.mode === 'tianditu' && b.tk.trim().length > 0
 }

@@ -1,3 +1,4 @@
+import {destination} from '../data/cities.ts'
 import type {
   DayPlan, Pace, Place, PlanItem, PlanResult, Prefs, Transit, Unscheduled, UnscheduledReason,
 } from './types'
@@ -28,6 +29,11 @@ export const STATION: Place = {
   id: 'p-station', name: '成都东站', category: 'sight', district: '',
   lat: 30.628, lng: 104.141, duration: 0, ticket: 0, tags: [], reason: '',
   indoor: false, rating: 4, priceLevel: 1,
+}
+
+export function originFor(name:string):Place {
+  const c=destination(name)
+  return {...STATION,name:c.station,lat:c.origin[0],lng:c.origin[1]}
 }
 
 const R = 6371000
@@ -132,6 +138,8 @@ export function generatePlan(
   const weekdayOf = (i: number) => new Date(baseDate.getTime() + i * 86400000).getDay()
   const preferred = new Set(preferredIds)
 
+  const origin=originFor(prefs.city)
+  allPlaces=allPlaces.filter(p=>!p.city||p.city===prefs.city)
   const districts = rankDistricts(prefs, allPlaces, preferred)
 
   // 有预约的那一天，片区以预约地点为准；其余天按排名依次分配，避免重复
@@ -151,7 +159,7 @@ export function generatePlan(
 
   const days: DayPlan[] = []
   const skipped: Unscheduled[] = []
-  const warnings: string[] = []
+  const warnings: string[] = ['未接入实时票务，预算不含待核实门票。']
   const used = new Set<string>()
 
   for (let d = 0; d < prefs.days; d++) {
@@ -194,7 +202,7 @@ export function generatePlan(
     let walk = 0
 
     const pushPlace = (p: Place, start: number, locked = false) => {
-      const tr = last ? transit(last, p) : transit(STATION, p)
+      const tr = last ? transit(last, p) : transit(origin, p)
       const limit = p.open ? (p.open.lastEntry ?? p.open.end) : 1440
       const warning = p.open && p.open.state === 'pending'
         ? '营业信息待确认，出发前请核实'
@@ -240,7 +248,7 @@ export function generatePlan(
       while (guard++ < 12) {
         const cand = tryPick(t)
         if (!cand) break
-        const tr = last ? transit(last, cand) : transit(STATION, cand)
+        const tr = last ? transit(last, cand) : transit(origin, cand)
         let arrive = t + (tr?.minutes ?? 0)
         if (cand.open && cand.open.start > arrive) arrive = cand.open.start
         const leave = arrive + cand.duration

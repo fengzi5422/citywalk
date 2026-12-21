@@ -1,6 +1,6 @@
 /** 底图配置：示意图（自有数据）或天地图（真实瓦片） */
 
-export type BaseMapMode = 'schematic' | 'tianditu'
+export type BaseMapMode = 'osm' | 'schematic' | 'tianditu'
 
 export interface BaseMapSetting {
   mode: BaseMapMode
@@ -21,7 +21,7 @@ export const AUDIT_NO = (import.meta.env.VITE_TIANDITU_AUDIT_NO ?? '').trim()
 
 export const DEFAULT_BASEMAP: BaseMapSetting = ENV_TK
   ? { mode: 'tianditu', tk: ENV_TK }
-  : { mode: 'schematic', tk: '' }
+  : { mode: 'osm', tk: '' }
 
 export function loadBaseMap(): BaseMapSetting {
   try {
@@ -29,7 +29,7 @@ export function loadBaseMap(): BaseMapSetting {
     if (!raw) return { ...DEFAULT_BASEMAP }
     const parsed = JSON.parse(raw) as Partial<BaseMapSetting>
     return {
-      mode: parsed.mode === 'tianditu' ? 'tianditu' : 'schematic',
+      mode: parsed.mode === 'tianditu' ? 'tianditu' : parsed.mode==='schematic'?'schematic':'osm',
       tk: typeof parsed.tk === 'string' ? parsed.tk : '',
     }
   } catch {

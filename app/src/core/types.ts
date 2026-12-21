@@ -19,6 +19,7 @@ export interface OpenRule {
 }
 
 export interface Place {
+  city?: string
   id: string
   name: string
   category: Category

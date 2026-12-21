@@ -53,3 +53,4 @@ app/src/data/*
 !app/src/data/places.ts
 !app/src/data/places.json
 !app/src/data/templates.ts
+!app/src/data/cities.ts

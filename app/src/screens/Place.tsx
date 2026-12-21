@@ -51,7 +51,7 @@ export default function PlaceScreen({ placeId, saved, trips, onToggleSave, onBac
             <span className="dot" />
             <span>{place.indoor ? '室内' : '室外'}</span>
             <span className="dot" />
-            <span>评分 {place.rating.toFixed(1)}</span>
+            <span>{place.city}</span>
           </div>
         </div>
 
@@ -64,11 +64,11 @@ export default function PlaceScreen({ placeId, saved, trips, onToggleSave, onBac
           </div>
           <div className="inforow">
             <span className="k">门票</span>
-            <span className="v">{place.ticket === 0 ? '免费' : `￥${place.ticket}`}</span>
+            <span className="v">待核实</span>
           </div>
           <div className="inforow">
             <span className="k">是否需要预约</span>
-            <span className="v">{place.needsBooking ? '需要，建议提前 1 天' : '不需要'}</span>
+            <span className="v">待核实</span>
           </div>
           <div className="inforow">
             <span className="k">{place.open?.lastEntry ? '最晚入场' : '备注'}</span>
@@ -80,7 +80,7 @@ export default function PlaceScreen({ placeId, saved, trips, onToggleSave, onBac
           <span className="ok">
             <Check size={12} />
           </span>
-          信息更新于 11-01 · 来源：官方渠道（演示数据）
+          规划参考点 · 到访前请核对官方公告
         </div>
 
         <p className="bodytext">

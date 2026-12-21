@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { CITY, DISTRICTS, PLACES } from '../data/places'
+import type { Destination } from '../data/cities'
+import { placesFor } from '../data/places'
 import { Back, Building, Bowl, Cup, Ticket } from '../components/Icons'
 import { Skyline, gradOf } from '../components/Art'
-import { TEMPLATES } from '../data/templates'
+import { routesFor } from '../data/templates'
 
 type Props = {
+  city:Destination
   onBack: () => void
   onPlace: (id: string) => void
   onCreate: (templateId?: string) => void
@@ -17,7 +19,11 @@ const CATS = [
   { key: 'rest', label: '休息', icon: <Cup /> },
 ]
 
-export default function CityScreen({ onBack, onPlace, onCreate }: Props) {
+export default function CityScreen({ city,onBack, onPlace, onCreate }: Props) {
+  const CITY=city
+  const PLACES=placesFor(city.name)
+  const DISTRICTS=[...new Set(PLACES.map(p=>p.district))]
+  const TEMPLATES=routesFor(city)
   const [district, setDistrict] = useState('')
   const [category, setCategory] = useState('')
   const [query, setQuery] = useState('')
@@ -89,7 +95,7 @@ export default function CityScreen({ onBack, onPlace, onCreate }: Props) {
               <b>{p.name}</b>
               <span>{p.district} · {p.tags.join(' / ')}</span>
             </div>
-            <div className="meta">{p.rating.toFixed(1)}</div>
+            <div className="meta">{p.duration} 分</div>
           </button>
         ))}
       </div>
