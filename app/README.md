@@ -13,4 +13,4 @@
 | 地图和街道图层 | [城市地图](src/components/CityAtlas.tsx)、[瓦片绘制](src/components/streets.ts) |
 | 行程历史、备份与分享 | [业务逻辑](src/core/) |
 
-执行 `npm run build` 生成 `dist/`，用 `npm run preview` 预览。安装到 Android 设备见 [Capacitor 指南](docs/CAPACITOR.md)。地点数据、地图来源和使用边界见[项目说明](../README.md)。
+执行 `npm run build` 生成 `dist/`，用 `npm run preview` 预览。安装到 Android 设备见 [Capacitor 指南](docs/CAPACITOR.md)。地点数据、地图来源和行程规划示例见[项目说明](../README.md)。
